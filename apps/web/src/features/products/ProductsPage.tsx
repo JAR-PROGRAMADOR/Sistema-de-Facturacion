@@ -3,6 +3,7 @@ import { useActiveCompany } from '../../shared/auth/ActiveCompanyContext';
 import { NumberInput } from '../../shared/ui/NumberInput';
 import { useCreateProduct, useProducts, type ProductInput } from './api';
 import { useCategories } from './categories-api';
+import { useTranslation } from 'react-i18next';
 
 const emptyForm: ProductInput = {
   sku: '',
@@ -18,6 +19,7 @@ const emptyForm: ProductInput = {
 };
 
 export function ProductsPage() {
+  const { t } = useTranslation();
   const { companyId, isPlatform } = useActiveCompany();
   const { data, isLoading } = useProducts(companyId, isPlatform);
   const categoriesQuery = useCategories(companyId, isPlatform);
@@ -31,82 +33,82 @@ export function ProductsPage() {
   };
 
   if (!companyId) {
-    return <div className="panel"><p>Selecciona una empresa para gestionar productos.</p></div>;
+    return <div className="panel"><p>{t('products.selectCompany')}</p></div>;
   }
 
   return (
     <div className="stack">
       <section className="panel">
-        <h2>Productos</h2>
+        <h2>{t('products.title')}</h2>
         <form onSubmit={onSubmit} className="form-grid">
           <label>
             SKU
             <input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} />
           </label>
           <label>
-            Nombre
+            {t('products.name')}
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </label>
           <label>
-            Categoría
+            {t('products.category')}
             <select value={form.categoryId ?? ''} onChange={(e) => setForm({ ...form, categoryId: e.target.value || null })}>
-              <option value="">Sin categoría</option>
+              <option value="">{t('products.noCategory')}</option>
               {(categoriesQuery.data?.items ?? []).filter((category) => category.is_active).map((category) => (
                 <option key={category.id} value={category.id}>{category.name}</option>
               ))}
             </select>
           </label>
           <label>
-            Tipo
+            {t('products.type')}
             <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as 'BIEN' | 'SERVICIO' })}>
-              <option value="BIEN">Bien</option>
-              <option value="SERVICIO">Servicio</option>
+              <option value="BIEN">{t('products.typeGood')}</option>
+              <option value="SERVICIO">{t('products.typeService')}</option>
             </select>
           </label>
           <label>
-            Precio
+            {t('products.price')}
             <NumberInput value={form.price} onValueChange={(v) => setForm({ ...form, price: v ?? 0 })} />
           </label>
           <label>
-            Costo
+            {t('products.cost')}
             <NumberInput value={form.cost} onValueChange={(v) => setForm({ ...form, cost: v })} />
           </label>
           <label>
-            Stock mínimo
+            {t('products.minStock')}
             <NumberInput value={form.minStock} onValueChange={(v) => setForm({ ...form, minStock: v })} decimals={0} />
           </label>
           <label>
-            Stock inicial
+            {t('products.initialStock')}
             <NumberInput value={form.initialStock} onValueChange={(v) => setForm({ ...form, initialStock: v })} decimals={0} />
           </label>
           <label className="checkbox-row">
             <input type="checkbox" checked={form.trackStock ?? true} onChange={(e) => setForm({ ...form, trackStock: e.target.checked })} />
-            Controlar stock
+            {t('products.trackStock')}
           </label>
           <label className="full-width">
-            Descripción
+            {t('products.description')}
             <textarea value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </label>
           <div className="full-width">
             <button type="submit" className="button" disabled={createProduct.isPending}>
-              {createProduct.isPending ? 'Guardando...' : 'Guardar producto'}
+              {createProduct.isPending ? t('products.saving') : t('products.save')}
             </button>
           </div>
         </form>
       </section>
 
       <section className="panel">
-        <h3>Listado</h3>
-        {isLoading ? <p>Cargando...</p> : (
+        <h3>{t('products.list')}</h3>
+        {isLoading ? <p>{t('products.loading')}</p> : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>SKU</th>
-                  <th>Nombre</th>
-                  <th>Tipo</th>
-                  <th>Precio</th>
-                  <th>Stock</th>
+                  <th>{t('products.tableName')}</th>
+                  <th>{t('products.tableType')}</th>
+                  <th>{t('products.tablePrice')}</th>
+                  <th>{t('products.tableStock')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -116,7 +118,7 @@ export function ProductsPage() {
                     <td>{product.name}</td>
                     <td>{product.type}</td>
                     <td>{product.price.toFixed(2)}</td>
-                    <td>{product.trackStock ? 'Sí' : 'No'}</td>
+                    <td>{product.trackStock ? t('common.yes') : t('common.no')}</td>
                   </tr>
                 ))}
               </tbody>

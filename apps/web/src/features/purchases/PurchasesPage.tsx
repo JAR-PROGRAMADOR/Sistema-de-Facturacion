@@ -9,6 +9,7 @@ import { useProducts, type Product } from '../products/api';
 import { useSuppliers } from '../suppliers/api';
 import { usePaymentMethods } from '../settings/api';
 import { useCancelPurchase, useCreatePurchase, usePurchases } from './api';
+import { useTranslation } from 'react-i18next';
 
 interface PurchaseLine {
   product: Product;
@@ -17,6 +18,7 @@ interface PurchaseLine {
 }
 
 export function PurchasesPage() {
+  const { t, i18n } = useTranslation();
   const { push } = useToast();
   const { companyId, isPlatform, isLoading: companyLoading } = useActiveCompany();
   const [supplierId, setSupplierId] = useState('');
@@ -68,12 +70,12 @@ export function PurchasesPage() {
         notes: notes.trim() || null,
         items: cart.map((line) => ({ productId: line.product.id, quantity: line.quantity, unitCost: line.unitCost })),
       });
-      push('success', 'Recepción registrada y existencias actualizadas.');
+      push('success', t('purchases.registered'));
       setCart([]);
       setNotes('');
       setPaymentMethodId('');
     } catch (error) {
-      push('error', error instanceof ApiError ? error.message : 'No fue posible registrar la compra.');
+      push('error', error instanceof ApiError ? error.message : t('purchases.registerError'));
     }
   };
 
@@ -83,50 +85,50 @@ export function PurchasesPage() {
       await cancelPurchase.mutateAsync({ purchaseId, reason: cancelReason.trim() });
       setCancelingId('');
       setCancelReason('');
-      push('success', 'Compra anulada y existencias revertidas.');
+      push('success', t('purchases.cancelled'));
     } catch (error) {
-      push('error', error instanceof ApiError ? error.message : 'No fue posible anular la compra.');
+      push('error', error instanceof ApiError ? error.message : t('purchases.cancelError'));
     }
   };
 
   if (companyLoading || productsQuery.isLoading || suppliersQuery.isLoading || purchasesQuery.isLoading) return <div className="center"><Spinner /></div>;
-  if (!companyId) return <section className="card"><h1>Compras</h1><p className="muted">Selecciona una empresa para registrar recepciones.</p></section>;
+  if (!companyId) return <section className="card"><h1>{t('purchases.title')}</h1><p className="muted">{t('purchases.selectCompany')}</p></section>;
   const error = productsQuery.error ?? suppliersQuery.error ?? purchasesQuery.error;
-  if (error) return <section className="card"><p className="field__error">{error instanceof ApiError ? error.message : 'No fue posible cargar compras.'}</p></section>;
+  if (error) return <section className="card"><p className="field__error">{error instanceof ApiError ? error.message : t('purchases.loadError')}</p></section>;
 
   return (
     <div className="stack">
       <section className="card">
-        <header className="page-header"><div><h1>Recepción de compras</h1><p className="muted">La recepción incrementa existencias y conserva el costo de cada línea.</p></div></header>
+        <header className="page-header"><div><h1>{t('purchases.heading')}</h1><p className="muted">{t('purchases.subtitle')}</p></div></header>
         <form className="stack" onSubmit={submit}>
-          <label className="field"><span>Proveedor</span><select className="input" value={supplierId} onChange={(event) => setSupplierId(event.target.value)} required><option value="">Selecciona proveedor</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label>
+          <label className="field"><span>{t('purchases.supplier')}</span><select className="input" value={supplierId} onChange={(event) => setSupplierId(event.target.value)} required><option value="">{t('purchases.selectSupplier')}</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label>
           <div className="grid-2">
-            <label className="field"><span>Método de pago (opcional)</span><select className="input" value={paymentMethodId} onChange={(event) => setPaymentMethodId(event.target.value)}><option value="">{paymentMethodsQuery.isLoading ? 'Cargando métodos de pago…' : 'Pendiente / no registrado'}</option>{paymentMethods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select>{paymentMethodsQuery.isError && <span className="field__hint">No se pudieron cargar métodos de pago; puedes guardar la recepción sin seleccionar uno.</span>}</label>
-            <label className="field"><span>Producto</span><select className="input" value={productId} onChange={(event) => selectProduct(event.target.value)}><option value="">Selecciona producto</option>{products.map((product) => <option key={product.id} value={product.id}>{product.sku} · {product.name}</option>)}</select></label>
-            <label className="field"><span>Cantidad</span><NumberInput value={quantity} onValueChange={(v) => setQuantity(v ?? 0)} decimals={3} /></label>
-            <label className="field"><span>Costo unitario</span><NumberInput value={unitCost} onValueChange={(v) => setUnitCost(v ?? 0)} /></label>
-            <div className="field"><span>&nbsp;</span><Button type="button" variant="ghost" onClick={addLine} disabled={!productId || quantity <= 0}>Agregar línea</Button></div>
+            <label className="field"><span>{t('purchases.paymentMethod')}</span><select className="input" value={paymentMethodId} onChange={(event) => setPaymentMethodId(event.target.value)}><option value="">{paymentMethodsQuery.isLoading ? t('purchases.loadingMethods') : t('purchases.pendingMethod')}</option>{paymentMethods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select>{paymentMethodsQuery.isError && <span className="field__hint">{t('purchases.methodsLoadError')}</span>}</label>
+            <label className="field"><span>{t('purchases.product')}</span><select className="input" value={productId} onChange={(event) => selectProduct(event.target.value)}><option value="">{t('purchases.selectProduct')}</option>{products.map((product) => <option key={product.id} value={product.id}>{product.sku} · {product.name}</option>)}</select></label>
+            <label className="field"><span>{t('purchases.quantity')}</span><NumberInput value={quantity} onValueChange={(v) => setQuantity(v ?? 0)} decimals={3} /></label>
+            <label className="field"><span>{t('purchases.unitCost')}</span><NumberInput value={unitCost} onValueChange={(v) => setUnitCost(v ?? 0)} /></label>
+            <div className="field"><span>&nbsp;</span><Button type="button" variant="ghost" onClick={addLine} disabled={!productId || quantity <= 0}>{t('purchases.addLine')}</Button></div>
           </div>
           <div className="table-wrap"><table className="table">
-            <thead><tr><th>SKU</th><th>Producto</th><th>Cantidad</th><th>Costo</th><th>Importe</th><th></th></tr></thead>
-            <tbody>{cart.map((line) => <tr key={line.product.id}><td>{line.product.sku}</td><td>{line.product.name}</td><td>{line.quantity}</td><td>{line.unitCost.toFixed(2)}</td><td>{(line.unitCost * line.quantity).toFixed(2)}</td><td><Button type="button" variant="ghost" onClick={() => setCart((items) => items.filter((item) => item.product.id !== line.product.id))}>Quitar</Button></td></tr>)}</tbody>
+            <thead><tr><th>SKU</th><th>{t('purchases.tableProduct')}</th><th>{t('purchases.tableQuantity')}</th><th>{t('purchases.tableCost')}</th><th>{t('purchases.tableAmount')}</th><th></th></tr></thead>
+            <tbody>{cart.map((line) => <tr key={line.product.id}><td>{line.product.sku}</td><td>{line.product.name}</td><td>{line.quantity}</td><td>{line.unitCost.toFixed(2)}</td><td>{(line.unitCost * line.quantity).toFixed(2)}</td><td><Button type="button" variant="ghost" onClick={() => setCart((items) => items.filter((item) => item.product.id !== line.product.id))}>{t('purchases.remove')}</Button></td></tr>)}</tbody>
           </table></div>
-          <label className="field"><span>Notas de recepción</span><textarea className="input" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
-          <div><Button type="submit" disabled={!supplierId || !cart.length || createPurchase.isPending}>{createPurchase.isPending ? 'Registrando…' : 'Registrar recepción'}</Button></div>
+          <label className="field"><span>{t('purchases.notes')}</span><textarea className="input" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
+          <div><Button type="submit" disabled={!supplierId || !cart.length || createPurchase.isPending}>{createPurchase.isPending ? t('purchases.submitting') : t('purchases.submit')}</Button></div>
         </form>
       </section>
 
       <section className="card">
-        <header className="page-header"><div><h2>Recepciones recientes</h2><p className="muted">{purchasesQuery.data?.total ?? 0} compra(s)</p></div></header>
-        {(purchasesQuery.data?.items.length ?? 0) === 0 ? <p className="muted">No hay recepciones registradas.</p> : (
+        <header className="page-header"><div><h2>{t('purchases.recent')}</h2><p className="muted">{t('purchases.count', { total: purchasesQuery.data?.total ?? 0 })}</p></div></header>
+        {(purchasesQuery.data?.items.length ?? 0) === 0 ? <p className="muted">{t('purchases.noPurchases')}</p> : (
           <div className="table-wrap"><table className="table">
-            <thead><tr><th>Fecha</th><th>Proveedor</th><th>Método de pago</th><th>Estado</th><th>Total</th><th>Anulación</th></tr></thead>
+            <thead><tr><th>{t('purchases.tableDate')}</th><th>{t('purchases.tableSupplier')}</th><th>{t('purchases.tablePaymentMethod')}</th><th>{t('purchases.tableStatus')}</th><th>{t('purchases.tableTotal')}</th><th>{t('purchases.tableCancel')}</th></tr></thead>
             <tbody>{purchasesQuery.data!.items.map((purchase) => (
               <tr key={purchase.id}>
-                <td>{new Date(purchase.received_at).toLocaleString()}</td><td>{purchase.supplier_name}</td><td>{purchase.payment_method_name ?? 'Pendiente / no registrado'}</td><td>{purchase.status}</td><td>{purchase.currency} {purchase.total.toFixed(2)}</td>
+                <td>{new Date(purchase.received_at).toLocaleString(i18n.language)}</td><td>{purchase.supplier_name}</td><td>{purchase.payment_method_name ?? t('purchases.pendingMethod')}</td><td>{purchase.status}</td><td>{purchase.currency} {purchase.total.toFixed(2)}</td>
                 <td>{purchase.status === 'ANULADA' ? '—' : cancelingId === purchase.id ? (
-                  <div className="stack"><input className="input" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} placeholder="Motivo (mínimo 3 caracteres)" /><Button variant="danger" onClick={() => void cancel(purchase.id)} disabled={cancelPurchase.isPending || cancelReason.trim().length < 3}>Confirmar</Button><Button variant="ghost" onClick={() => setCancelingId('')}>Cancelar</Button></div>
-                ) : <Button variant="danger" onClick={() => { setCancelingId(purchase.id); setCancelReason(''); }}>Anular</Button>}</td>
+                  <div className="stack"><input className="input" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} placeholder={t('purchases.cancelReasonPlaceholder')} /><Button variant="danger" onClick={() => void cancel(purchase.id)} disabled={cancelPurchase.isPending || cancelReason.trim().length < 3}>{t('common.confirm')}</Button><Button variant="ghost" onClick={() => setCancelingId('')}>{t('common.cancel')}</Button></div>
+                ) : <Button variant="danger" onClick={() => { setCancelingId(purchase.id); setCancelReason(''); }}>{t('purchases.annul')}</Button>}</td>
               </tr>
             ))}</tbody>
           </table></div>

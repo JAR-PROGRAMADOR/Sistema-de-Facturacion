@@ -14,6 +14,7 @@ import {
   type CreateUserInput,
   type UpdateUserInput,
 } from './api';
+import { useTranslation } from 'react-i18next';
 
 const emptyForm = (): CreateUserInput => ({
   email: '',
@@ -24,6 +25,7 @@ const emptyForm = (): CreateUserInput => ({
 });
 
 export function UsersPage() {
+  const { t } = useTranslation();
   const { push } = useToast();
   const { companyId, isPlatform, isLoading: companyLoading } = useActiveCompany();
   const [formOpen, setFormOpen] = useState(false);
@@ -84,17 +86,17 @@ export function UsersPage() {
           ...(payload.password ? { password: payload.password } : {}),
         };
         await updateMutation.mutateAsync(patch);
-        push('success', `Usuario "${payload.fullName}" actualizado.`);
+        push('success', t('users.updated', { name: payload.fullName }));
       } else {
         if (payload.password.length < 8) {
-          throw new Error('La contraseña debe tener al menos 8 caracteres.');
+          throw new Error(t('users.passwordMin'));
         }
         await createMutation.mutateAsync(payload);
-        push('success', `Usuario "${payload.fullName}" creado.`);
+        push('success', t('users.created', { name: payload.fullName }));
       }
       closeForm();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'No fue posible guardar el usuario.';
+      const message = err instanceof Error ? err.message : t('users.saveError');
       push('error', message);
     }
   };
@@ -103,9 +105,9 @@ export function UsersPage() {
     if (user.status === 'INACTIVO') return;
     try {
       await deactivateMutation.mutateAsync(user.id);
-      push('success', `Usuario "${user.email}" desactivado.`);
+      push('success', t('users.deactivated', { email: user.email }));
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : 'No fue posible desactivar el usuario.';
+      const message = err instanceof ApiError ? err.message : t('users.deactivateError');
       push('error', message);
     }
   };
@@ -117,8 +119,8 @@ export function UsersPage() {
   if (!companyId) {
     return (
       <section className="card">
-        <h1>Usuarios</h1>
-        <p className="muted">Selecciona una empresa para ver y gestionar los usuarios.</p>
+        <h1>{t('users.title')}</h1>
+        <p className="muted">{t('users.selectCompany')}</p>
       </section>
     );
   }
@@ -127,31 +129,31 @@ export function UsersPage() {
     <section className="card">
       <header className="page-header">
         <div>
-          <h1>Usuarios</h1>
+          <h1>{t('users.title')}</h1>
           <p className="muted">
-            {usersQuery.data ? `${usersQuery.data.total} usuario(s)` : 'Cargando…'}
+            {usersQuery.data ? t('users.count', { total: usersQuery.data.total }) : t('common.loading')}
           </p>
         </div>
-        <Button onClick={openCreate}>Nuevo usuario</Button>
+        <Button onClick={openCreate}>{t('users.newUser')}</Button>
       </header>
 
       {usersQuery.isLoading || rolesQuery.isLoading ? (
         <div className="center"><Spinner /></div>
       ) : usersQuery.isError ? (
         <p className="field__error">
-          {usersQuery.error instanceof ApiError ? usersQuery.error.message : 'Error al cargar usuarios.'}
+          {usersQuery.error instanceof ApiError ? usersQuery.error.message : t('users.loadError')}
         </p>
       ) : items.length === 0 ? (
-        <p className="muted">No hay usuarios en esta empresa.</p>
+        <p className="muted">{t('users.noUsers')}</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Usuario</th>
-                <th>Roles</th>
-                <th>Estado</th>
-                <th>Acciones</th>
+                <th>{t('users.tableUser')}</th>
+                <th>{t('users.tableRoles')}</th>
+                <th>{t('users.tableStatus')}</th>
+                <th>{t('users.tableActions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -162,7 +164,7 @@ export function UsersPage() {
                     <div className="muted">{user.email}</div>
                   </td>
                   <td>
-                    {user.roles.length > 0 ? user.roles.map((role) => role.name).join(', ') : 'Sin roles'}
+                    {user.roles.length > 0 ? user.roles.map((role) => role.name).join(', ') : t('users.noRoles')}
                   </td>
                   <td>
                     <span className={`badge ${user.status === 'ACTIVO' ? 'badge--success' : 'badge--warn'}`}>
@@ -171,10 +173,10 @@ export function UsersPage() {
                   </td>
                   <td className="row-actions">
                     <Button variant="ghost" onClick={() => openEdit(user)}>
-                      Editar
+                      {t('common.edit')}
                     </Button>
                     <Button variant="danger" onClick={() => void deactivate(user)} disabled={user.status === 'INACTIVO'}>
-                      Desactivar
+                      {t('users.deactivate')}
                     </Button>
                   </td>
                 </tr>
@@ -188,12 +190,12 @@ export function UsersPage() {
         <div className="modal-overlay" onMouseDown={closeForm}>
           <form className="modal card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
             <header className="modal__header">
-              <h2>{editing ? 'Editar usuario' : 'Nuevo usuario'}</h2>
+              <h2>{editing ? t('users.editUser') : t('users.newUserTitle')}</h2>
             </header>
 
             <div className="modal__body">
               <label className="field">
-                <span>Nombre completo *</span>
+                <span>{t('users.fullName')}</span>
                 <input
                   value={form.fullName}
                   onChange={(e) => setForm((prev) => ({ ...prev, fullName: e.target.value }))}
@@ -202,7 +204,7 @@ export function UsersPage() {
               </label>
 
               <label className="field">
-                <span>Correo *</span>
+                <span>{t('users.email')}</span>
                 <input
                   type="email"
                   value={form.email}
@@ -213,7 +215,7 @@ export function UsersPage() {
               </label>
 
               <label className="field">
-                <span>{editing ? 'Nueva contraseña (opcional)' : 'Contraseña *'}</span>
+                <span>{editing ? t('users.newPassword') : t('users.password')}</span>
                 <input
                   type="password"
                   value={form.password}
@@ -224,7 +226,7 @@ export function UsersPage() {
               </label>
 
               <label className="field">
-                <span>Locale</span>
+                <span>{t('users.locale')}</span>
                 <select
                   value={form.locale}
                   onChange={(e) => setForm((prev) => ({ ...prev, locale: e.target.value as 'es' | 'en' | 'tr' | 'zh-CN' | 'ja' | 'ko' }))}
@@ -240,7 +242,7 @@ export function UsersPage() {
 
               {editing ? (
                 <label className="field">
-                  <span>Roles</span>
+                  <span>{t('users.roles')}</span>
                   <select
                     multiple
                     size={Math.min(Math.max(roles.length, 3), 8)}
@@ -258,16 +260,16 @@ export function UsersPage() {
                   </select>
                 </label>
               ) : (
-                <p className="muted">Rol: Vendedor. El usuario nuevo nace solo con ese rol; si luego necesita otro, se cambia desde Editar.</p>
+                <p className="muted">{t('users.newUserRoleNote')}</p>
               )}
             </div>
 
             <footer className="modal__footer">
               <Button type="button" variant="ghost" onClick={closeForm}>
-                Cancelar
+                {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                {createMutation.isPending || updateMutation.isPending ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear usuario'}
+                {createMutation.isPending || updateMutation.isPending ? t('common.saving') : editing ? t('common.saveChanges') : t('users.createUser')}
               </Button>
             </footer>
           </form>

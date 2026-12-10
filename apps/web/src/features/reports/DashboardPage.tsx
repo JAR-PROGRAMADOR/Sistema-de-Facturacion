@@ -17,6 +17,7 @@ import { ApiError } from '../../shared/api/error';
 import { useActiveCompany } from '../../shared/auth/ActiveCompanyContext';
 import { Spinner } from '../../shared/ui/Spinner';
 import { useLowStock, useSalesSummary } from './api';
+import { useTranslation } from 'react-i18next';
 
 const dateInputValue = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -83,6 +84,7 @@ function ChartTooltip({ active, payload, format }: {
 }
 
 export function DashboardPage() {
+  const { t, i18n } = useTranslation();
   const { companyId, companies, isPlatform, isLoading: companyLoading } = useActiveCompany();
   const from = dateInputValue(new Date(Date.now() - 29 * 86_400_000));
   const to = dateInputValue(new Date());
@@ -90,12 +92,12 @@ export function DashboardPage() {
   const lowStock = useLowStock(companyId, isPlatform);
   const [stockQuery, setStockQuery] = useState('');
   const companyName = companies.find((company) => company.id === companyId)?.name;
-  const dateFormatter = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const compactCurrency = (amount: number) => amount.toLocaleString(undefined, {
+  const dateFormatter = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const compactCurrency = (amount: number) => amount.toLocaleString(i18n.language, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const compactNumber = (value: number) => value.toLocaleString(undefined, {
+  const compactNumber = (value: number) => value.toLocaleString(i18n.language, {
     notation: 'compact',
     maximumFractionDigits: 1,
   });
@@ -113,7 +115,7 @@ export function DashboardPage() {
   const formatDelta = (value: number | null) =>
     value === null
       ? '—'
-      : `${value.toLocaleString(undefined, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })} %`;
+      : `${value.toLocaleString(i18n.language, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })} %`;
   const revenueDelta = deltaPct(sum(days.slice(15), 'total'), sum(days.slice(0, 15), 'total'));
   const countDelta = deltaPct(sum(days.slice(15), 'salesCount'), sum(days.slice(0, 15), 'salesCount'));
   const deltaClass = (value: number | null) =>
@@ -132,8 +134,8 @@ export function DashboardPage() {
   if (!companyId) {
     return (
       <section className="card">
-        <h1>Inicio</h1>
-        <p className="muted">Selecciona una empresa para ver el resumen de operaciones.</p>
+        <h1>{t('dashboard.title')}</h1>
+        <p className="muted">{t('dashboard.selectCompany')}</p>
       </section>
     );
   }
@@ -142,9 +144,9 @@ export function DashboardPage() {
     <div className="dashboard dashboard--dark stack">
       <section className="dashboard__welcome">
         <div>
-          <span className="dashboard__eyebrow"><span className="dashboard__live-dot" /> RESUMEN · ÚLTIMOS 30 DÍAS</span>
-          <h1>{companyName ? `Bienvenido de nuevo, ${companyName}` : 'Bienvenido de nuevo'}</h1>
-          <p>Ventas, actividad e inventario en un solo lugar.</p>
+          <span className="dashboard__eyebrow"><span className="dashboard__live-dot" /> {t('dashboard.eyebrow')}</span>
+          <h1>{companyName ? t('dashboard.welcomeCompany', { name: companyName }) : t('dashboard.welcome')}</h1>
+          <p>{t('dashboard.subtitle')}</p>
         </div>
         <div className="dashboard__welcome-actions">
           <div className="dashboard__search" role="search">
@@ -153,15 +155,15 @@ export function DashboardPage() {
               type="search"
               value={stockQuery}
               onChange={(event) => setStockQuery(event.target.value)}
-              placeholder="Buscar producto en inventario…"
-              aria-label="Buscar en inventario"
+              placeholder={t('dashboard.searchPlaceholder')}
+              aria-label={t('dashboard.searchLabel')}
             />
             {stockQuery && (
               <button
                 type="button"
                 className="dashboard__search-clear"
                 onClick={() => setStockQuery('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={t('dashboard.clearSearch')}
               >
                 <X size={14} weight="bold" aria-hidden="true" />
               </button>
@@ -172,52 +174,52 @@ export function DashboardPage() {
             {dateFormatter.format(new Date())}
           </span>
           <Link className="dashboard__action" to="/ventas">
-            <Plus size={18} weight="bold" aria-hidden="true" /> Nueva venta
+            <Plus size={18} weight="bold" aria-hidden="true" /> {t('dashboard.newSale')}
           </Link>
         </div>
       </section>
 
       {(sales.isError || lowStock.isError) && (
         <div className="dashboard__notice" role="status">
-          {sales.isError && <p className="field__error">{sales.error instanceof ApiError ? sales.error.message : 'No se pudo cargar el resumen de ventas.'}</p>}
-          {lowStock.isError && <p className="field__error">{lowStock.error instanceof ApiError ? lowStock.error.message : 'No se pudo cargar el resumen de inventario.'}</p>}
+          {sales.isError && <p className="field__error">{sales.error instanceof ApiError ? sales.error.message : t('dashboard.salesLoadError')}</p>}
+          {lowStock.isError && <p className="field__error">{lowStock.error instanceof ApiError ? lowStock.error.message : t('dashboard.inventoryLoadError')}</p>}
         </div>
       )}
 
       <div className="dashboard__frame">
         <section className="dashboard__metrics">
         <article className="dashboard__metric dashboard__metric--revenue">
-          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">↗</span><span className="dashboard__metric-period">30 DÍAS</span></div>
-          <span className="dashboard__metric-label">Ingresos totales</span>
+          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">↗</span><span className="dashboard__metric-period">{t('dashboard.revenuePeriod')}</span></div>
+          <span className="dashboard__metric-label">{t('dashboard.revenueLabel')}</span>
           <strong>{compactCurrency(sales.data?.total ?? 0)}</strong>
           <span className="dashboard__metric-foot">
             <span className={`dashboard__delta ${deltaClass(revenueDelta)}`}>{formatDelta(revenueDelta)}</span>
-            <span className="dashboard__metric-note">vs. 15 días anteriores</span>
+            <span className="dashboard__metric-note">{t('dashboard.vsPrevious')}</span>
           </span>
         </article>
         <article className="dashboard__metric dashboard__metric--count">
-          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">▤</span><span className="dashboard__metric-period">ACTIVIDAD</span></div>
-          <span className="dashboard__metric-label">Ventas realizadas</span>
+          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">▤</span><span className="dashboard__metric-period">{t('dashboard.activityPeriod')}</span></div>
+          <span className="dashboard__metric-label">{t('dashboard.salesCountLabel')}</span>
           <strong>{sales.data?.salesCount ?? 0}</strong>
           <span className="dashboard__metric-foot">
             <span className={`dashboard__delta ${deltaClass(countDelta)}`}>{formatDelta(countDelta)}</span>
-            <span className="dashboard__metric-note">vs. 15 días anteriores</span>
+            <span className="dashboard__metric-note">{t('dashboard.vsPrevious')}</span>
           </span>
           <div className="dashboard__metric-accent" />
         </article>
         <article className="dashboard__metric dashboard__metric--tax">
-          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">◉</span><span className="dashboard__metric-period">IMPUESTOS</span></div>
-          <span className="dashboard__metric-label">Impuestos recaudados</span>
+          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">◉</span><span className="dashboard__metric-period">{t('dashboard.taxesPeriod')}</span></div>
+          <span className="dashboard__metric-label">{t('dashboard.taxesLabel')}</span>
           <strong>{compactCurrency(sales.data?.taxTotal ?? 0)}</strong>
-          <span className="dashboard__metric-note">Acumulado del período</span>
+          <span className="dashboard__metric-note">{t('dashboard.taxesNote')}</span>
           <div className="dashboard__metric-accent" />
         </article>
         <article className="dashboard__metric dashboard__metric--stock">
-          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">!</span><span className="dashboard__metric-period">INVENTARIO</span></div>
-          <span className="dashboard__metric-label">Alertas de inventario</span>
+          <div className="dashboard__metric-top"><span className="dashboard__metric-icon">!</span><span className="dashboard__metric-period">{t('dashboard.inventoryPeriod')}</span></div>
+          <span className="dashboard__metric-label">{t('dashboard.stockAlertsLabel')}</span>
           <strong>{lowStock.data?.length ?? 0}</strong>
-          <span className="dashboard__metric-note">Productos bajo el mínimo</span>
-          <Link className="dashboard__metric-link" to="/inventario">Revisar inventario <span aria-hidden="true">→</span></Link>
+          <span className="dashboard__metric-note">{t('dashboard.stockAlertsNote')}</span>
+          <Link className="dashboard__metric-link" to="/inventario">{t('dashboard.reviewInventory')} <span aria-hidden="true">→</span></Link>
         </article>
       </section>
 
@@ -225,22 +227,22 @@ export function DashboardPage() {
         <section className="card dashboard__chart-card">
           <header className="dashboard__section-header">
             <div>
-              <span className="dashboard__eyebrow dashboard__eyebrow--light">RENDIMIENTO DE VENTAS</span>
-              <h2>Ingresos a lo largo del tiempo</h2>
-              <p className="muted">Actividad diaria de los últimos 30 días.</p>
+              <span className="dashboard__eyebrow dashboard__eyebrow--light">{t('dashboard.salesPerformance')}</span>
+              <h2>{t('dashboard.revenueOverTime')}</h2>
+              <p className="muted">{t('dashboard.dailyActivity')}</p>
             </div>
-            <div className="dashboard__chart-total"><span>Total del período</span><strong>{compactCurrency(sales.data?.total ?? 0)}</strong></div>
+            <div className="dashboard__chart-total"><span>{t('dashboard.periodTotal')}</span><strong>{compactCurrency(sales.data?.total ?? 0)}</strong></div>
           </header>
           <div className="dashboard__chart-legend">
-            <span><i className="dashboard__legend-dot dashboard__legend-dot--revenue" /> Ingresos</span>
-            <span><i className="dashboard__legend-dot dashboard__legend-dot--cost" /> Costos</span>
-            <span className="muted">Últimos 30 días</span>
+            <span><i className="dashboard__legend-dot dashboard__legend-dot--revenue" /> {t('dashboard.revenue')}</span>
+            <span><i className="dashboard__legend-dot dashboard__legend-dot--cost" /> {t('dashboard.costs')}</span>
+            <span className="muted">{t('dashboard.last30')}</span>
           </div>
-          {sales.isError ? <p className="muted">No se pudo cargar la gráfica de ventas.</p> : (sales.data?.daily.length ?? 0) === 0 ? (
+          {sales.isError ? <p className="muted">{t('dashboard.chartLoadError')}</p> : (sales.data?.daily.length ?? 0) === 0 ? (
             <div className="dashboard__chart-empty">
               <span aria-hidden="true">↗</span>
-              <p>Aún no hay ventas en este período.</p>
-              <Link to="/ventas">Registra la primera venta</Link>
+              <p>{t('dashboard.noSalesPeriod')}</p>
+              <Link to="/ventas">{t('dashboard.registerFirstSale')}</Link>
             </div>
           ) : (
             <div className="dashboard__chart-wrap">
@@ -273,8 +275,8 @@ export function DashboardPage() {
                     domain={[0, (dataMax: number) => dataMax * 1.15]}
                   />
                   <Tooltip content={<ChartTooltip format={compactCurrency} />} cursor={{ stroke: '#3a4552', strokeWidth: 1 }} />
-                  <Area type="monotone" dataKey="total" name="Ingresos" stroke="#438dff" strokeWidth={2.5} fill="url(#revenueFill)" dot={false} activeDot={{ r: 4, fill: '#11161d', stroke: '#438dff', strokeWidth: 2 }} />
-                  <Area type="monotone" dataKey="cost" name="Costos" stroke="#43d5a5" strokeWidth={2.5} fill="url(#costFill)" dot={false} activeDot={{ r: 4, fill: '#11161d', stroke: '#43d5a5', strokeWidth: 2 }} />
+                  <Area type="monotone" dataKey="total" name={t('dashboard.revenue')} stroke="#438dff" strokeWidth={2.5} fill="url(#revenueFill)" dot={false} activeDot={{ r: 4, fill: '#11161d', stroke: '#438dff', strokeWidth: 2 }} />
+                  <Area type="monotone" dataKey="cost" name={t('dashboard.costs')} stroke="#43d5a5" strokeWidth={2.5} fill="url(#costFill)" dot={false} activeDot={{ r: 4, fill: '#11161d', stroke: '#43d5a5', strokeWidth: 2 }} />
                   {maxDay.total > 0 && (
                     <ReferenceDot
                       x={maxDay.label}
@@ -296,13 +298,13 @@ export function DashboardPage() {
           <section className="card dashboard__side-card">
             <header className="dashboard__section-header">
               <div>
-                <span className="dashboard__eyebrow dashboard__eyebrow--light">UTILIDAD BRUTA</span>
-                <h2>Ganancia por día</h2>
+                <span className="dashboard__eyebrow dashboard__eyebrow--light">{t('dashboard.grossProfit')}</span>
+                <h2>{t('dashboard.profitPerDay')}</h2>
               </div>
-              <div className="dashboard__side-total"><span>Total del período</span><strong>{compactCurrency(sales.data?.grossProfit ?? 0)}</strong></div>
+              <div className="dashboard__side-total"><span>{t('dashboard.periodTotal')}</span><strong>{compactCurrency(sales.data?.grossProfit ?? 0)}</strong></div>
             </header>
-            {sales.isError ? <p className="muted">No se pudo cargar la gráfica.</p> : (sales.data?.daily.length ?? 0) === 0 ? (
-              <p className="muted">Aún no hay ventas en este período.</p>
+            {sales.isError ? <p className="muted">{t('dashboard.chartLoadErrorShort')}</p> : (sales.data?.daily.length ?? 0) === 0 ? (
+              <p className="muted">{t('dashboard.noSalesPeriod')}</p>
             ) : (
               <div className="dashboard__chart-wrap">
                 <ResponsiveContainer width="100%" height={150}>
@@ -322,7 +324,7 @@ export function DashboardPage() {
                     />
                     <YAxis hide domain={[0, (dataMax: number) => dataMax * 1.1]} />
                     <Tooltip content={<ChartTooltip format={compactCurrency} />} cursor={{ fill: 'rgba(67, 141, 255, 0.07)' }} />
-                    <Bar dataKey="profit" name="Utilidad" fill="url(#profitFill)" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="profit" name={t('dashboard.profit')} fill="url(#profitFill)" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -332,13 +334,13 @@ export function DashboardPage() {
           <section className="card dashboard__side-card">
             <header className="dashboard__section-header">
               <div>
-                <span className="dashboard__eyebrow dashboard__eyebrow--light">ÚLTIMOS 7 DÍAS</span>
-                <h2>Ingresos recientes</h2>
+                <span className="dashboard__eyebrow dashboard__eyebrow--light">{t('dashboard.last7')}</span>
+                <h2>{t('dashboard.recentRevenue')}</h2>
               </div>
-              <div className="dashboard__side-total"><span>Total 7 días</span><strong>{compactCurrency(lastWeekTotal)}</strong></div>
+              <div className="dashboard__side-total"><span>{t('dashboard.total7')}</span><strong>{compactCurrency(lastWeekTotal)}</strong></div>
             </header>
-            {sales.isError ? <p className="muted">No se pudo cargar la gráfica.</p> : (sales.data?.daily.length ?? 0) === 0 ? (
-              <p className="muted">Aún no hay ventas en este período.</p>
+            {sales.isError ? <p className="muted">{t('dashboard.chartLoadErrorShort')}</p> : (sales.data?.daily.length ?? 0) === 0 ? (
+              <p className="muted">{t('dashboard.noSalesPeriod')}</p>
             ) : (
               <div className="dashboard__chart-wrap">
                 <ResponsiveContainer width="100%" height={90}>
@@ -358,7 +360,7 @@ export function DashboardPage() {
                     />
                     <YAxis hide domain={[0, (dataMax: number) => dataMax * 1.15]} />
                     <Tooltip content={<ChartTooltip format={compactCurrency} />} cursor={{ stroke: '#3a4552', strokeWidth: 1 }} />
-                    <Area type="monotone" dataKey="total" name="Ingresos" stroke="#43d5a5" strokeWidth={2.5} fill="url(#sparkFill)" dot={false} activeDot={{ r: 3.5, fill: '#11161d', stroke: '#43d5a5', strokeWidth: 2 }} />
+                    <Area type="monotone" dataKey="total" name={t('dashboard.revenue')} stroke="#43d5a5" strokeWidth={2.5} fill="url(#sparkFill)" dot={false} activeDot={{ r: 3.5, fill: '#11161d', stroke: '#43d5a5', strokeWidth: 2 }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -370,13 +372,13 @@ export function DashboardPage() {
       <div className="dashboard__details">
         <section className="card">
           <header className="dashboard__section-header">
-            <div><span className="dashboard__eyebrow dashboard__eyebrow--light">ÚLTIMOS MOVIMIENTOS</span><h2>Actividad reciente</h2><p className="muted">Resumen diario de ventas.</p></div>
-            <Link className="dashboard__text-link" to="/ventas">Todas <span aria-hidden="true">→</span></Link>
+            <div><span className="dashboard__eyebrow dashboard__eyebrow--light">{t('dashboard.recentActivity')}</span><h2>{t('dashboard.recentActivityTitle')}</h2><p className="muted">{t('dashboard.dailySummary')}</p></div>
+            <Link className="dashboard__text-link" to="/ventas">{t('dashboard.all')} <span aria-hidden="true">→</span></Link>
           </header>
-          {sales.isError ? <p className="muted">No tienes acceso al reporte de ventas.</p> : (sales.data?.daily.length ?? 0) === 0 ? <p className="muted">Aún no hay ventas en este período.</p> : (
+          {sales.isError ? <p className="muted">{t('dashboard.noAccessSales')}</p> : (sales.data?.daily.length ?? 0) === 0 ? <p className="muted">{t('dashboard.noSalesPeriod')}</p> : (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Fecha</th><th>Ventas</th><th>Total</th></tr></thead>
+                <thead><tr><th>{t('dashboard.tableDate')}</th><th>{t('dashboard.tableSales')}</th><th>{t('dashboard.tableTotal')}</th></tr></thead>
                 <tbody>
                   {sales.data!.daily.slice(-7).reverse().map((day) => (
                     <tr key={day.day}>
@@ -391,13 +393,13 @@ export function DashboardPage() {
 
         <section className="card dashboard__stock-card">
           <header className="dashboard__section-header">
-            <div><span className="dashboard__eyebrow dashboard__eyebrow--light">CONTROL DE STOCK</span><h2>Necesitan atención</h2><p className="muted">{query ? `${filteredStock.length} coincidencia(s) para «${stockQuery.trim()}»` : 'Productos que requieren reposición.'}</p></div>
-            <Link className="dashboard__text-link" to="/inventario">Ver todo <span aria-hidden="true">→</span></Link>
+            <div><span className="dashboard__eyebrow dashboard__eyebrow--light">{t('dashboard.stockControl')}</span><h2>{t('dashboard.needsAttention')}</h2><p className="muted">{query ? t('dashboard.stockSearchMatches', { count: filteredStock.length, query: stockQuery.trim() }) : t('dashboard.stockSearchHint')}</p></div>
+            <Link className="dashboard__text-link" to="/inventario">{t('dashboard.viewAll')} <span aria-hidden="true">→</span></Link>
           </header>
-          {lowStock.isError ? <p className="muted">No tienes acceso al reporte de inventario.</p> : (lowStock.data?.length ?? 0) === 0 ? <p className="muted">No hay productos bajo su mínimo.</p> : filteredStock.length === 0 ? <p className="muted">Sin coincidencias para «{stockQuery.trim()}».</p> : (
+          {lowStock.isError ? <p className="muted">{t('dashboard.noAccessInventory')}</p> : (lowStock.data?.length ?? 0) === 0 ? <p className="muted">{t('dashboard.noLowStock')}</p> : filteredStock.length === 0 ? <p className="muted">{t('dashboard.noMatches', { query: stockQuery.trim() })}</p> : (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Producto</th><th>Existencias</th><th>Mínimo</th></tr></thead>
+                <thead><tr><th>{t('dashboard.tableProduct')}</th><th>{t('dashboard.tableStock')}</th><th>{t('dashboard.tableMin')}</th></tr></thead>
                 <tbody>
                   {filteredStock.slice(0, 7).map((product) => (
                     <tr key={product.productId}>

@@ -13,6 +13,7 @@ import {
   type CompanyCreateInput,
   type CompanyUpdateInput,
 } from './api';
+import { useTranslation } from 'react-i18next';
 
 const emptyForm = (): CompanyCreateInput => ({
   name: '',
@@ -25,6 +26,7 @@ const emptyForm = (): CompanyCreateInput => ({
 });
 
 export function CompaniesPage() {
+  const { t } = useTranslation();
   const { push } = useToast();
   const { isPlatform } = useActiveCompany();
   const [formOpen, setFormOpen] = useState(false);
@@ -80,14 +82,14 @@ export function CompaniesPage() {
       if (editing) {
         const input: CompanyUpdateInput = payload;
         await updateMutation.mutateAsync({ id: editing.id, input });
-        push('success', `Empresa "${payload.name}" actualizada.`);
+        push('success', t('companies.updated', { name: payload.name }));
       } else {
         await createMutation.mutateAsync(payload);
-        push('success', `Empresa "${payload.name}" creada.`);
+        push('success', t('companies.created', { name: payload.name }));
       }
       closeForm();
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : 'No fue posible guardar la empresa.';
+      const message = err instanceof ApiError ? err.message : t('companies.saveError');
       push('error', message);
     }
   };
@@ -96,9 +98,9 @@ export function CompaniesPage() {
     const nextStatus = company.status === 'ACTIVA' ? 'SUSPENDIDA' : 'ACTIVA';
     try {
       await statusMutation.mutateAsync({ id: company.id, status: nextStatus });
-      push('success', `Empresa ${nextStatus === 'ACTIVA' ? 'activada' : 'suspendida'}.`);
+      push('success', nextStatus === 'ACTIVA' ? t('companies.activated') : t('companies.suspended'));
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : 'No fue posible cambiar el estado.';
+      const message = err instanceof ApiError ? err.message : t('companies.statusError');
       push('error', message);
     }
   };
@@ -106,8 +108,8 @@ export function CompaniesPage() {
   if (!isPlatform) {
     return (
       <section className="card">
-        <h1>Empresas</h1>
-        <p className="muted">Esta vista solo está disponible para usuarios de plataforma.</p>
+        <h1>{t('companies.title')}</h1>
+        <p className="muted">{t('companies.platformOnly')}</p>
       </section>
     );
   }
@@ -116,32 +118,32 @@ export function CompaniesPage() {
     <section className="card">
       <header className="page-header">
         <div>
-          <h1>Empresas</h1>
+          <h1>{t('companies.title')}</h1>
           <p className="muted">
-            {query.data ? `${query.data.total} empresa(s)` : 'Cargando…'}
+            {query.data ? t('companies.count', { total: query.data.total }) : t('common.loading')}
           </p>
         </div>
-        <Button onClick={openCreate}>Nueva empresa</Button>
+        <Button onClick={openCreate}>{t('companies.newCompany')}</Button>
       </header>
 
       {query.isLoading ? (
         <div className="center"><Spinner /></div>
       ) : query.isError ? (
         <p className="field__error">
-          {query.error instanceof ApiError ? query.error.message : 'Error al cargar empresas.'}
+          {query.error instanceof ApiError ? query.error.message : t('companies.loadError')}
         </p>
       ) : items.length === 0 ? (
-        <p className="muted">No hay empresas todavía.</p>
+        <p className="muted">{t('companies.noCompanies')}</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th>País</th>
-                <th>Moneda</th>
-                <th>Estado</th>
-                <th>Acciones</th>
+                <th>{t('companies.tableName')}</th>
+                <th>{t('companies.tableCountry')}</th>
+                <th>{t('companies.tableCurrency')}</th>
+                <th>{t('companies.tableStatus')}</th>
+                <th>{t('companies.tableActions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -160,14 +162,14 @@ export function CompaniesPage() {
                   </td>
                   <td className="row-actions">
                     <Button variant="ghost" onClick={() => openEdit(company)}>
-                      Editar
+                      {t('common.edit')}
                     </Button>
                     <Button
                       variant={company.status === 'ACTIVA' ? 'danger' : 'primary'}
                       onClick={() => void toggleStatus(company)}
                       disabled={statusMutation.isPending}
                     >
-                      {company.status === 'ACTIVA' ? 'Suspender' : 'Activar'}
+                      {company.status === 'ACTIVA' ? t('companies.suspend') : t('companies.activate')}
                     </Button>
                   </td>
                 </tr>
@@ -181,12 +183,12 @@ export function CompaniesPage() {
         <div className="modal-overlay" onMouseDown={closeForm}>
           <form className="modal card" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
             <header className="modal__header">
-              <h2>{editing ? 'Editar empresa' : 'Nueva empresa'}</h2>
+              <h2>{editing ? t('companies.editCompany') : t('companies.newCompanyTitle')}</h2>
             </header>
 
             <div className="modal__body">
               <label className="field">
-                <span>Nombre *</span>
+                <span>{t('companies.name')}</span>
                 <input
                   value={form.name}
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
@@ -195,7 +197,7 @@ export function CompaniesPage() {
               </label>
 
               <label className="field">
-                <span>Razón social</span>
+                <span>{t('companies.legalName')}</span>
                 <input
                   value={form.legalName ?? ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, legalName: e.target.value }))}
@@ -203,7 +205,7 @@ export function CompaniesPage() {
               </label>
 
               <label className="field">
-                <span>NIF / CIF</span>
+                <span>{t('companies.taxId')}</span>
                 <input
                   value={form.taxId ?? ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, taxId: e.target.value }))}
@@ -212,7 +214,7 @@ export function CompaniesPage() {
 
               <div className="grid two-col">
                 <label className="field">
-                  <span>País</span>
+                  <span>{t('companies.country')}</span>
                   <input
                     value={form.country ?? ''}
                     onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))}
@@ -220,7 +222,7 @@ export function CompaniesPage() {
                 </label>
 
                 <label className="field">
-                  <span>Moneda</span>
+                  <span>{t('companies.currency')}</span>
                   <input
                     value={form.currency}
                     onChange={(e) => setForm((prev) => ({ ...prev, currency: e.target.value }))}
@@ -249,10 +251,10 @@ export function CompaniesPage() {
 
             <footer className="modal__footer">
               <Button type="button" variant="ghost" onClick={closeForm}>
-                Cancelar
+                {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                {createMutation.isPending || updateMutation.isPending ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear empresa'}
+                {createMutation.isPending || updateMutation.isPending ? t('common.saving') : editing ? t('common.saveChanges') : t('companies.createCompany')}
               </Button>
             </footer>
           </form>

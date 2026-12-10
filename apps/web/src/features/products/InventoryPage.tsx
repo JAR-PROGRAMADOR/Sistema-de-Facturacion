@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useActiveCompany } from '../../shared/auth/ActiveCompanyContext';
 import { NumberInput } from '../../shared/ui/NumberInput';
 import { useAdjustStock, useInventory } from './api';
+import { useTranslation } from 'react-i18next';
 
 export function InventoryPage() {
+  const { t } = useTranslation();
   const { companyId, isPlatform } = useActiveCompany();
   const { data, isLoading } = useInventory(companyId, isPlatform);
   const adjustStock = useAdjustStock(companyId, isPlatform);
@@ -19,56 +21,56 @@ export function InventoryPage() {
   };
 
   if (!companyId) {
-    return <div className="panel"><p>Selecciona una empresa para gestionar inventario.</p></div>;
+    return <div className="panel"><p>{t('inventory.selectCompany')}</p></div>;
   }
 
   return (
     <div className="stack">
       <section className="panel">
-        <h2>Inventario</h2>
+        <h2>{t('inventory.title')}</h2>
         <form onSubmit={onSubmit} className="form-grid">
           <label>
-            Producto
+            {t('inventory.product')}
             <select value={productId} onChange={(e) => setProductId(e.target.value)}>
-              <option value="">Seleccione</option>
+              <option value="">{t('inventory.select')}</option>
               {(data?.items ?? []).map((item) => (
                 <option key={item.product_id} value={item.product_id}>{item.name}</option>
               ))}
             </select>
           </label>
           <label>
-            Tipo
+            {t('inventory.type')}
             <select value={type} onChange={(e) => setType(e.target.value as 'ENTRADA' | 'SALIDA' | 'AJUSTE')}>
-              <option value="ENTRADA">Entrada</option>
-              <option value="SALIDA">Salida</option>
-              <option value="AJUSTE">Ajuste</option>
+              <option value="ENTRADA">{t('inventory.typeIn')}</option>
+              <option value="SALIDA">{t('inventory.typeOut')}</option>
+              <option value="AJUSTE">{t('inventory.typeAdjust')}</option>
             </select>
           </label>
           <label>
-            Cantidad
+            {t('inventory.quantity')}
             <NumberInput value={quantity} onValueChange={(v) => setQuantity(v ?? 0)} decimals={0} />
           </label>
           <label className="full-width">
-            Motivo
+            {t('inventory.reason')}
             <input value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
           <div className="full-width">
-            <button type="submit" className="button" disabled={adjustStock.isPending}>Registrar movimiento</button>
+            <button type="submit" className="button" disabled={adjustStock.isPending}>{t('inventory.submit')}</button>
           </div>
         </form>
       </section>
 
       <section className="panel">
-        <h3>Existencias</h3>
-        {isLoading ? <p>Cargando...</p> : (
+        <h3>{t('inventory.stock')}</h3>
+        {isLoading ? <p>{t('inventory.loading')}</p> : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Producto</th>
+                  <th>{t('inventory.tableProduct')}</th>
                   <th>SKU</th>
-                  <th>Cantidad</th>
-                  <th>Mínimo</th>
+                  <th>{t('inventory.tableQuantity')}</th>
+                  <th>{t('inventory.tableMin')}</th>
                 </tr>
               </thead>
               <tbody>
