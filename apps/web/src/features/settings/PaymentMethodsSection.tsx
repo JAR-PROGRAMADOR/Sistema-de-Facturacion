@@ -11,6 +11,7 @@ import {
   useUpdatePaymentMethod,
   type PaymentMethod,
 } from './api';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   companyId: string;
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function PaymentMethodsSection({ companyId, isPlatform }: Props) {
+  const { t } = useTranslation();
   const { push } = useToast();
   const query = usePaymentMethods(companyId, isPlatform);
 
@@ -30,44 +32,44 @@ export function PaymentMethodsSection({ companyId, isPlatform }: Props) {
   const handleCreate = async () => {
     const code = newCode.trim().toUpperCase().replace(/\s+/g, '_');
     if (!code || !newName.trim()) {
-      push('error', 'Código y nombre son obligatorios.');
+      push('error', t('settings.paymentMethods.validation'));
       return;
     }
     try {
       await createMutation.mutateAsync({ code, name: newName.trim() });
-      push('success', 'Método de pago creado.');
+      push('success', t('settings.paymentMethods.created'));
       setAdding(false);
       setNewCode('');
       setNewName('');
     } catch (err) {
-      push('error', err instanceof ApiError ? err.message : 'No fue posible crear.');
+      push('error', err instanceof ApiError ? err.message : t('settings.paymentMethods.createError'));
     }
   };
 
   if (query.isLoading) return <div className="center"><Spinner /></div>;
   if (query.isError || !query.data)
-    return <p className="field__error">Error al cargar métodos de pago.</p>;
+    return <p className="field__error">{t('settings.paymentMethods.loadError')}</p>;
 
   return (
     <section className="card" style={{ marginTop: 16 }}>
       <header className="page-header">
         <div>
-          <h2>Métodos de pago</h2>
-          <p className="muted">Los activos aparecen al cobrar una venta.</p>
+          <h2>{t('settings.paymentMethods.title')}</h2>
+          <p className="muted">{t('settings.paymentMethods.subtitle')}</p>
         </div>
-        <Button onClick={() => setAdding(true)}>Añadir método</Button>
+        <Button onClick={() => setAdding(true)}>{t('settings.paymentMethods.add')}</Button>
       </header>
 
       {adding && (
         <div className="grid-2" style={{ marginBottom: 12 }}>
-          <Field label="Código *">
+          <Field label={t('settings.paymentMethods.code')}>
             <Input
               value={newCode}
               onChange={(e) => setNewCode(e.target.value)}
               placeholder="PAYPAL"
             />
           </Field>
-          <Field label="Nombre *">
+          <Field label={t('settings.paymentMethods.name')}>
             <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -75,9 +77,9 @@ export function PaymentMethodsSection({ companyId, isPlatform }: Props) {
             />
           </Field>
           <div className="row-actions" style={{ gridColumn: '1 / -1' }}>
-            <Button variant="ghost" onClick={() => setAdding(false)}>Cancelar</Button>
+            <Button variant="ghost" onClick={() => setAdding(false)}>{t('common.cancel')}</Button>
             <Button onClick={handleCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Creando…' : 'Crear'}
+              {createMutation.isPending ? t('common.creating') : t('common.create')}
             </Button>
           </div>
         </div>
@@ -87,9 +89,9 @@ export function PaymentMethodsSection({ companyId, isPlatform }: Props) {
         <table className="table">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Nombre</th>
-              <th>Estado</th>
+              <th>{t('settings.paymentMethods.tableCode')}</th>
+              <th>{t('settings.paymentMethods.tableName')}</th>
+              <th>{t('settings.paymentMethods.tableStatus')}</th>
               <th />
             </tr>
           </thead>
@@ -124,14 +126,15 @@ function PaymentMethodRow({
   onOk: (m: string) => void;
   onError: (m: string) => void;
 }) {
+  const { t } = useTranslation();
   const update = useUpdatePaymentMethod(companyId, isPlatform, pm.id);
 
   const handleToggle = async () => {
     try {
       await update.mutateAsync({ isActive: !pm.is_active });
-      onOk(pm.is_active ? 'Método desactivado.' : 'Método activado.');
+      onOk(pm.is_active ? t('settings.paymentMethods.deactivated') : t('settings.paymentMethods.activated'));
     } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'No fue posible actualizar.');
+      onError(err instanceof ApiError ? err.message : t('settings.paymentMethods.updateError'));
     }
   };
 
@@ -141,7 +144,7 @@ function PaymentMethodRow({
       <td>{pm.name}</td>
       <td>
         <span className={`status status--${pm.is_active ? 'ok' : 'off'}`}>
-          {pm.is_active ? 'Activo' : 'Inactivo'}
+          {pm.is_active ? t('settings.paymentMethods.active') : t('settings.paymentMethods.inactive')}
         </span>
       </td>
       <td>
@@ -150,7 +153,7 @@ function PaymentMethodRow({
           onClick={handleToggle}
           disabled={update.isPending}
         >
-          {pm.is_active ? 'Desactivar' : 'Activar'}
+          {pm.is_active ? t('settings.paymentMethods.deactivate') : t('settings.paymentMethods.activate')}
         </Button>
       </td>
     </tr>

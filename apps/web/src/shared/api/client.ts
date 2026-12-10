@@ -1,4 +1,5 @@
 import { ApiError } from './error';
+import i18n from '../../i18n';
 
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
@@ -148,7 +149,7 @@ export async function apiFetch<T>(
       });
     } else {
       onUnauthorized();
-      throw new ApiError('UNAUTHORIZED', 'Tu sesión ha expirado.', 401, null);
+      throw new ApiError('UNAUTHORIZED', i18n.t('common.sessionExpired'), 401, null);
     }
   }
 

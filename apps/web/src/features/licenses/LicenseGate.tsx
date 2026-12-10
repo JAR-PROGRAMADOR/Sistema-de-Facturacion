@@ -8,8 +8,10 @@ import { Spinner } from '../../shared/ui/Spinner';
 import { AuthLayout } from '../../shared/ui/AuthLayout';
 import { useToast } from '../../shared/ui/Toast';
 import { useActivateLicense, useLicenseStatus } from './api';
+import { useTranslation } from 'react-i18next';
 
 export function LicenseGate() {
+  const { t } = useTranslation();
   const { isPlatform, companyId } = useActiveCompany();
   const { signOut } = useAuth();
   const { push } = useToast();
@@ -32,11 +34,13 @@ export function LicenseGate() {
       push(
         'success',
         result.scope === 'both'
-          ? 'Licencias de empresa y usuario activadas.'
-          : `Licencia de ${result.scope === 'company' ? 'empresa' : 'usuario'} activada.`,
+          ? t('licenseGate.bothActivated')
+          : result.scope === 'company'
+            ? t('licenseGate.companyActivated')
+            : t('licenseGate.userActivated'),
       );
     } catch (error) {
-      push('error', error instanceof ApiError ? error.message : 'No fue posible activar la licencia.');
+      push('error', error instanceof ApiError ? error.message : t('licenseGate.activateError'));
     }
   };
 
@@ -45,32 +49,29 @@ export function LicenseGate() {
   return (
     <AuthLayout>
       <section className="card auth-card">
-        <h1>Renovar licencia</h1>
-        <p>El acceso está bloqueado hasta que estén activas las licencias requeridas.</p>
+        <h1>{t('licenseGate.title')}</h1>
+        <p>{t('licenseGate.blocked')}</p>
         {statusQuery.isError && (
           <p className="field__error">
-            No se pudo verificar el estado de la licencia
-            {statusQuery.error instanceof ApiError ? `: ${statusQuery.error.message}` : '.'} Puedes
-            activar un código de todos modos, o reintentarlo.
+            {t('licenseGate.verifyError')}
+            {statusQuery.error instanceof ApiError ? `: ${statusQuery.error.message}` : '.'} {t('licenseGate.verifyErrorRetry')}
           </p>
         )}
         <div className="grid-2">
-          <div><span className="muted">Licencia de empresa</span><div><strong>{status?.company.active ? 'Activa' : 'Pendiente, vencida o no asignada'}</strong></div></div>
-          <div><span className="muted">Licencia de usuario</span><div><strong>{status?.user.active ? 'Activa' : 'Pendiente, vencida o no asignada'}</strong></div></div>
+          <div><span className="muted">{t('licenseGate.companyLicense')}</span><div><strong>{status?.company.active ? t('licenseGate.active') : t('licenseGate.pending')}</strong></div></div>
+          <div><span className="muted">{t('licenseGate.userLicense')}</span><div><strong>{status?.user.active ? t('licenseGate.active') : t('licenseGate.pending')}</strong></div></div>
         </div>
         <p className="muted">
-          Necesitas dos códigos, uno de empresa y uno de usuario, o un solo código de registro,
-          que activa los dos a la vez. Son 6 dígitos, sin letras: te los da el administrador de
-          la plataforma.
+          {t('licenseGate.needCodes')}
         </p>
         <form className="stack" onSubmit={submit}>
-          <label className="field"><span>Código de activación (6 dígitos)</span><input className="input" value={key} onChange={(event) => setKey(event.target.value.replace(/\D/g, '').slice(0, 6))} required minLength={6} maxLength={6} pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" /></label>
-          <Button type="submit" disabled={activate.isPending}>{activate.isPending ? 'Activando…' : 'Activar licencia'}</Button>
+          <label className="field"><span>{t('licenseGate.codeLabel')}</span><input className="input" value={key} onChange={(event) => setKey(event.target.value.replace(/\D/g, '').slice(0, 6))} required minLength={6} maxLength={6} pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" /></label>
+          <Button type="submit" disabled={activate.isPending}>{activate.isPending ? t('licenseGate.activating') : t('licenseGate.activate')}</Button>
         </form>
         {statusQuery.isError && (
-          <Button variant="ghost" onClick={() => void statusQuery.refetch()}>Reintentar verificación</Button>
+          <Button variant="ghost" onClick={() => void statusQuery.refetch()}>{t('licenseGate.retry')}</Button>
         )}
-        <Button variant="ghost" onClick={signOutAndGoToLogin}>Cerrar sesión</Button>
+        <Button variant="ghost" onClick={signOutAndGoToLogin}>{t('licenseGate.signOut')}</Button>
       </section>
     </AuthLayout>
   );

@@ -5,6 +5,7 @@ import { useToast } from '../../shared/ui/Toast';
 import { ApiError } from '../../shared/api/error';
 import type { Permission, Role } from '../../shared/api/types';
 import { usePermissions, useSetRolePermissions } from './api';
+import { useTranslation } from 'react-i18next';
 
 function groupByNamespace(perms: Permission[]): Map<string, Permission[]> {
   const m = new Map<string, Permission[]>();
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function PermissionEditor({ role, companyId, isPlatform }: Props) {
+  const { t } = useTranslation();
   const { push } = useToast();
   const permsQuery = usePermissions();
   const mutation = useSetRolePermissions(companyId, isPlatform, role.id);
@@ -60,11 +62,11 @@ export function PermissionEditor({ role, companyId, isPlatform }: Props) {
   const save = async () => {
     try {
       await mutation.mutateAsync([...selected]);
-      push('success', 'Permisos actualizados.');
+      push('success', t('roles.permissions.updated'));
     } catch (err: unknown) {
       push(
         'error',
-        err instanceof ApiError ? err.message : 'No fue posible guardar.',
+        err instanceof ApiError ? err.message : t('roles.permissions.saveError'),
       );
     }
   };
@@ -73,7 +75,7 @@ export function PermissionEditor({ role, companyId, isPlatform }: Props) {
     return <div className="center"><Spinner /></div>;
   }
   if (permsQuery.isError || !permsQuery.data) {
-    return <p className="field__error">No fue posible cargar el catálogo.</p>;
+    return <p className="field__error">{t('roles.permissions.loadError')}</p>;
   }
 
   const dirty =
@@ -122,9 +124,9 @@ export function PermissionEditor({ role, companyId, isPlatform }: Props) {
       </div>
 
       <footer className="perm-editor__footer">
-        <span className="muted">{selected.size} permisos seleccionados</span>
+        <span className="muted">{t('roles.permissions.selected', { count: selected.size })}</span>
         <Button onClick={save} disabled={!dirty || mutation.isPending}>
-          {mutation.isPending ? 'Guardando…' : 'Guardar permisos'}
+          {mutation.isPending ? t('common.saving') : t('roles.permissions.save')}
         </Button>
       </footer>
     </div>

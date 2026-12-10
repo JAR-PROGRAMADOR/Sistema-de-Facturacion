@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChartBar, Receipt, ShieldCheck } from '@phosphor-icons/react';
 import { Logo } from './Logo';
+import { LANGUAGES } from '../../i18n';
 
 // Pantallas de autenticación (patrón Hero + Features de la skill UI/UX Pro
 // Max): a la izquierda un panel de marca con titular, propuesta de valor y
@@ -9,22 +10,22 @@ import { Logo } from './Logo';
 // oculta y la tarjeta muestra su propio logo. No cambia la lógica de ningún
 // formulario: solo el diseño que lo envuelve.
 export function AuthLayout({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const features = [
     {
       icon: Receipt,
-      title: t('auth.heroFeatureInvoices', 'Facturas en segundos'),
-      text: t('auth.heroFeatureInvoicesText', 'Crea y envía facturas con IVA, series y pagos.'),
+      title: t('auth.heroFeatureInvoices'),
+      text: t('auth.heroFeatureInvoicesText'),
     },
     {
       icon: ChartBar,
-      title: t('auth.heroFeatureSales', 'Ventas e inventario al día'),
-      text: t('auth.heroFeatureSalesText', 'Stock, clientes y caja siempre actualizados.'),
+      title: t('auth.heroFeatureSales'),
+      text: t('auth.heroFeatureSalesText'),
     },
     {
       icon: ShieldCheck,
-      title: t('auth.heroFeatureLicenses', 'Licencias por empresa y usuario'),
-      text: t('auth.heroFeatureLicensesText', 'Cada empresa y cada usuario con su propia licencia.'),
+      title: t('auth.heroFeatureLicenses'),
+      text: t('auth.heroFeatureLicensesText'),
     },
   ];
 
@@ -33,10 +34,10 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       <aside className="auth-hero">
         <Logo size={44} />
         <p className="auth-hero__title">
-          {t('auth.heroTitle', 'Factura, vende y cobra sin enredos.')}
+          {t('auth.heroTitle')}
         </p>
         <p className="auth-hero__subtitle">
-          {t('auth.heroSubtitle', 'Facturación, inventario y ventas en un solo lugar.')}
+          {t('auth.heroSubtitle')}
         </p>
         <ul className="auth-hero__features">
           {features.map((feature) => {
@@ -56,10 +57,23 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </ul>
       </aside>
       <div className="auth-form">
+        <div className="auth-lang">
+          <select
+            value={i18n.resolvedLanguage}
+            onChange={(e) => void i18n.changeLanguage(e.target.value)}
+            aria-label={t('language')}
+          >
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="auth-brand">
           <Logo size={44} />
           <p className="auth-brand__title">
-            {t('auth.heroTitle', 'Factura, vende y cobra sin enredos.')}
+            {t('auth.heroTitle')}
           </p>
         </div>
         {children}

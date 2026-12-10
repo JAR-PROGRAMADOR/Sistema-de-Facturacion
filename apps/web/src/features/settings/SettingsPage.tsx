@@ -2,16 +2,18 @@ import { useActiveCompany } from '../../shared/auth/ActiveCompanyContext';
 import { Spinner } from '../../shared/ui/Spinner';
 import { TaxRatesSection } from './TaxRatesSection';
 import { PaymentMethodsSection } from './PaymentMethodsSection';
+import { useTranslation } from 'react-i18next';
 
 export function SettingsPage() {
+  const { t } = useTranslation();
   const { companyId, isPlatform, isLoading } = useActiveCompany();
 
   if (isLoading) return <div className="center"><Spinner /></div>;
   if (!companyId) {
     return (
       <section className="card">
-        <h1>Configuración</h1>
-        <p className="muted">Selecciona una empresa en el header.</p>
+        <h1>{t('settings.title')}</h1>
+        <p className="muted">{t('settings.selectCompany')}</p>
       </section>
     );
   }
@@ -20,9 +22,9 @@ export function SettingsPage() {
     <section>
       <header className="page-header">
         <div>
-          <h1>Configuración fiscal y de cobros</h1>
+          <h1>{t('settings.heading')}</h1>
           <p className="muted">
-            Tasas de impuesto y métodos de pago disponibles para esta empresa.
+            {t('settings.subtitle')}
           </p>
         </div>
       </header>

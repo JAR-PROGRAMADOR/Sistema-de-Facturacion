@@ -18,23 +18,23 @@ export function Layout() {
   // Título de la página según la ruta. Antes mostraba el id del usuario
   // (claims.sub, un UUID), que se veía feo junto a la insignia Plataforma.
   const pageTitles: Record<string, string> = {
-    '/inicio': 'Panel de control',
-    '/empresas': t('nav.companies', 'Empresas'),
-    '/licencias': 'Licencias',
-    '/roles': t('nav.roles', 'Roles'),
-    '/usuarios': t('nav.users', 'Usuarios'),
-    '/productos': 'Productos',
-    '/categorias': 'Categorías',
-    '/inventario': 'Inventario',
-    '/clientes': 'Clientes',
-    '/proveedores': 'Proveedores',
-    '/ventas': 'Ventas',
-    '/caja': 'Caja',
-    '/facturas': 'Facturas',
-    '/reportes': 'Reportes',
-    '/auditoria': 'Auditoría',
-    '/compras': 'Compras',
-    '/configuracion': 'Configuración',
+    '/inicio': t('nav.dashboard'),
+    '/empresas': t('nav.companies'),
+    '/licencias': t('nav.licenses'),
+    '/roles': t('nav.roles'),
+    '/usuarios': t('nav.users'),
+    '/productos': t('nav.products'),
+    '/categorias': t('nav.categories'),
+    '/inventario': t('nav.inventory'),
+    '/clientes': t('nav.customers'),
+    '/proveedores': t('nav.suppliers'),
+    '/ventas': t('nav.sales'),
+    '/caja': t('nav.cash'),
+    '/facturas': t('nav.invoices'),
+    '/reportes': t('nav.reports'),
+    '/auditoria': t('nav.audit'),
+    '/compras': t('nav.purchases'),
+    '/configuracion': t('nav.settings'),
   };
   const pageTitle = pageTitles[location.pathname] ?? '';
 
@@ -50,36 +50,39 @@ export function Layout() {
   // (una llave para Licencias, etc.) además del texto, para reconocerla
   // de un vistazo y no solo por las letras.
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
-  const toggleGroup = (label: string) =>
-    setClosedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
-  const navGroups: Array<{ label: string; links: Array<{ to: string; label: string; icon: NavIconName }> }> = [
+  const toggleGroup = (id: string) =>
+    setClosedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  const navGroups: Array<{ id: string; label: string; links: Array<{ to: string; label: string; icon: NavIconName }> }> = [
     {
-      label: 'Ventas',
+      id: 'sales',
+      label: t('nav.salesGroup'),
       links: [
-        { to: '/ventas', label: 'Ventas', icon: 'sales' },
-        { to: '/facturas', label: 'Facturas', icon: 'invoices' },
-        { to: '/caja', label: 'Caja', icon: 'cash' },
-        { to: '/clientes', label: 'Clientes', icon: 'customers' },
+        { to: '/ventas', label: t('nav.sales'), icon: 'sales' },
+        { to: '/facturas', label: t('nav.invoices'), icon: 'invoices' },
+        { to: '/caja', label: t('nav.cash'), icon: 'cash' },
+        { to: '/clientes', label: t('nav.customers'), icon: 'customers' },
       ],
     },
     {
-      label: 'Inventario',
+      id: 'inventory',
+      label: t('nav.inventoryGroup'),
       links: [
-        { to: '/productos', label: 'Productos', icon: 'products' },
-        { to: '/categorias', label: 'Categorías', icon: 'categories' },
-        { to: '/inventario', label: 'Inventario', icon: 'inventory' },
-        { to: '/proveedores', label: 'Proveedores', icon: 'suppliers' },
-        { to: '/compras', label: 'Compras', icon: 'purchases' },
+        { to: '/productos', label: t('nav.products'), icon: 'products' },
+        { to: '/categorias', label: t('nav.categories'), icon: 'categories' },
+        { to: '/inventario', label: t('nav.inventory'), icon: 'inventory' },
+        { to: '/proveedores', label: t('nav.suppliers'), icon: 'suppliers' },
+        { to: '/compras', label: t('nav.purchases'), icon: 'purchases' },
       ],
     },
     {
-      label: 'Administración',
+      id: 'admin',
+      label: t('nav.adminGroup'),
       links: [
-        { to: '/usuarios', label: t('nav.users', 'Usuarios'), icon: 'users' },
-        { to: '/roles', label: t('nav.roles', 'Roles'), icon: 'roles' },
-        { to: '/reportes', label: 'Reportes', icon: 'reports' },
-        { to: '/auditoria', label: 'Auditoría', icon: 'audit' },
-        { to: '/configuracion', label: 'Configuración', icon: 'settings' },
+        { to: '/usuarios', label: t('nav.users'), icon: 'users' },
+        { to: '/roles', label: t('nav.roles'), icon: 'roles' },
+        { to: '/reportes', label: t('nav.reports'), icon: 'reports' },
+        { to: '/auditoria', label: t('nav.audit'), icon: 'audit' },
+        { to: '/configuracion', label: t('nav.settings'), icon: 'settings' },
       ],
     },
   ];
@@ -100,49 +103,49 @@ export function Layout() {
         <nav className="sidebar__nav">
           <NavLink to="/inicio" className={linkClass}>
             <NavIcon name="home" />
-            <span>Inicio</span>
+            <span>{t('nav.home')}</span>
           </NavLink>
           {isPlatform && (
             <section className="sidebar__group">
               <button
                 type="button"
                 className="sidebar__group-toggle"
-                onClick={() => toggleGroup('Plataforma')}
-                aria-expanded={!closedGroups['Plataforma']}
+                onClick={() => toggleGroup('platform')}
+                aria-expanded={!closedGroups['platform']}
               >
-                <span>Plataforma</span>
-                <span className={`sidebar__chevron${closedGroups['Plataforma'] ? ' sidebar__chevron--closed' : ''}`} aria-hidden="true">
+                <span>{t('nav.platform')}</span>
+                <span className={`sidebar__chevron${closedGroups['platform'] ? ' sidebar__chevron--closed' : ''}`} aria-hidden="true">
                   <NavIcon name="chevron" size={14} />
                 </span>
               </button>
-              {!closedGroups['Plataforma'] && (
+              {!closedGroups['platform'] && (
                 <div className="sidebar__group-links">
                   <NavLink to="/empresas" className={linkClass}>
                     <NavIcon name="companies" />
-                    <span>{t('nav.companies', 'Empresas')}</span>
+                    <span>{t('nav.companies')}</span>
                   </NavLink>
                   <NavLink to="/licencias" className={linkClass}>
                     <NavIcon name="licenses" />
-                    <span>Licencias</span>
+                    <span>{t('nav.licenses')}</span>
                   </NavLink>
                 </div>
               )}
             </section>
           )}
           {navGroups.map((group) => (
-            <section key={group.label} className="sidebar__group">
+            <section key={group.id} className="sidebar__group">
               <button
                 type="button"
                 className="sidebar__group-toggle"
-                onClick={() => toggleGroup(group.label)}
-                aria-expanded={!closedGroups[group.label]}
+                onClick={() => toggleGroup(group.id)}
+                aria-expanded={!closedGroups[group.id]}
               >
                 <span>{group.label}</span>
-                <span className={`sidebar__chevron${closedGroups[group.label] ? ' sidebar__chevron--closed' : ''}`} aria-hidden="true">
+                <span className={`sidebar__chevron${closedGroups[group.id] ? ' sidebar__chevron--closed' : ''}`} aria-hidden="true">
                   <NavIcon name="chevron" size={14} />
                 </span>
               </button>
-              {!closedGroups[group.label] && (
+              {!closedGroups[group.id] && (
                 <div className="sidebar__group-links">
                   {group.links.map((link) => (
                     <NavLink key={link.to} to={link.to} className={linkClass}>
@@ -160,7 +163,7 @@ export function Layout() {
         <button
           type="button"
           className="sidebar__backdrop"
-          aria-label={t('nav.closeMenu', 'Cerrar menú')}
+          aria-label={t('nav.closeMenu')}
           onClick={() => setNavOpen(false)}
         />
       )}
@@ -173,12 +176,12 @@ export function Layout() {
               className="app-header__menu"
               onClick={() => setNavOpen((v) => !v)}
               aria-expanded={navOpen}
-              aria-label={t('nav.openMenu', 'Abrir menú')}
+              aria-label={t('nav.openMenu')}
             >
               <List size={22} weight="bold" aria-hidden="true" />
             </button>
             <span className="app-header__title">{pageTitle}</span>
-            {isPlatform && <span className="badge">{t('auth.platform', 'Plataforma')}</span>}
+            {isPlatform && <span className="badge">{t('auth.platform')}</span>}
           </div>
           <div className="app-header__actions">
             <CompanyPicker />
@@ -194,7 +197,7 @@ export function Layout() {
               ))}
             </select>
             <button type="button" className="btn btn--ghost" onClick={handleSignOut}>
-              {t('auth.signOut', 'Salir')}
+              {t('auth.signOut')}
             </button>
           </div>
         </header>

@@ -8,8 +8,10 @@ import type { Role } from '../../shared/api/types';
 import { useRoles, useDeleteRole } from './api';
 import { RoleForm } from './RoleForm';
 import { PermissionEditor } from './PermissionEditor';
+import { useTranslation } from 'react-i18next';
 
 export function RolesPage() {
+  const { t } = useTranslation();
   const { push } = useToast();
   const { companyId, isPlatform, isLoading: companyLoading } = useActiveCompany();
 
@@ -24,9 +26,9 @@ export function RolesPage() {
   if (!companyId) {
     return (
       <section className="card">
-        <h1>Roles</h1>
+        <h1>{t('roles.title')}</h1>
         <p className="muted">
-          Selecciona una empresa en el header para gestionar sus roles.
+          {t('roles.selectCompany')}
         </p>
       </section>
     );
@@ -37,17 +39,17 @@ export function RolesPage() {
 
   const handleDelete = async (role: Role) => {
     if (role.isSystem) {
-      push('error', 'No se puede eliminar un rol del sistema.');
+      push('error', t('roles.cannotDeleteSystem'));
       return;
     }
-    if (!window.confirm(`¿Eliminar el rol "${role.name}"?`)) return;
+    if (!window.confirm(t('roles.confirmDelete', { name: role.name }))) return;
     try {
       await deleteMutation.mutateAsync(role.id);
-      push('success', 'Rol eliminado.');
+      push('success', t('roles.deleted'));
     } catch (err: unknown) {
       push(
         'error',
-        err instanceof ApiError ? err.message : 'No fue posible eliminar.',
+        err instanceof ApiError ? err.message : t('roles.deleteError'),
       );
     }
   };
@@ -56,22 +58,22 @@ export function RolesPage() {
     <section className="card">
       <header className="page-header">
         <div>
-          <h1>Roles</h1>
+          <h1>{t('roles.title')}</h1>
           <p className="muted">
-            {query.data ? `${query.data.length} rol(es)` : 'Cargando…'}
+            {query.data ? t('roles.count', { count: query.data.length }) : t('common.loading')}
           </p>
         </div>
-        <Button onClick={openCreate}>Nuevo rol</Button>
+        <Button onClick={openCreate}>{t('roles.newRole')}</Button>
       </header>
 
       {query.isLoading ? (
         <div className="center"><Spinner /></div>
       ) : query.isError ? (
         <p className="field__error">
-          {query.error instanceof ApiError ? query.error.message : 'Error al cargar roles.'}
+          {query.error instanceof ApiError ? query.error.message : t('roles.loadError')}
         </p>
       ) : !query.data || query.data.length === 0 ? (
-        <p className="muted">No hay roles todavía.</p>
+        <p className="muted">{t('roles.noRoles')}</p>
       ) : (
         <ul className="role-list">
           {query.data.map((role) => {
@@ -90,26 +92,26 @@ export function RolesPage() {
                   <div className="role-list__main">
                     <div className="role-list__name">
                       <strong>{role.name}</strong>
-                      {role.isSystem && <span className="badge">Sistema</span>}
+                      {role.isSystem && <span className="badge">{t('roles.systemBadge')}</span>}
                     </div>
                     {role.description && (
                       <div className="muted">{role.description}</div>
                     )}
                     <div className="muted">
-                      {role.permissionCodes.length} permiso(s)
+                      {t('roles.permissionsCount', { count: role.permissionCodes.length })}
                     </div>
                   </div>
 
                   <div className="row-actions">
                     <Button variant="ghost" onClick={() => openEdit(role)}>
-                      Editar
+                      {t('common.edit')}
                     </Button>
                     <Button
                       variant="danger"
                       onClick={() => handleDelete(role)}
                       disabled={role.isSystem || deleteMutation.isPending}
                     >
-                      Eliminar
+                      {t('common.delete')}
                     </Button>
                   </div>
                 </div>

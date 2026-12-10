@@ -1,36 +1,42 @@
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { confirmPasswordReset } from './api';
 import { Field } from '../../shared/ui/Field';
 import { Input } from '../../shared/ui/Input';
 import { AuthLayout } from '../../shared/ui/AuthLayout';
 import { useToast } from '../../shared/ui/Toast';
 
-const schema = z
-  .object({
-    password: z
-      .string()
-      .min(12, 'Mínimo 12 caracteres')
-      .regex(/[A-Z]/, 'Debe incluir una mayúscula')
-      .regex(/[a-z]/, 'Debe incluir una minúscula')
-      .regex(/[0-9]/, 'Debe incluir un dígito')
-      .regex(/[^A-Za-z0-9]/, 'Debe incluir un símbolo'),
-    confirm: z.string(),
-  })
-  .refine((v) => v.password === v.confirm, {
-    path: ['confirm'],
-    message: 'Las contraseñas no coinciden',
-  });
+const buildSchema = (t: TFunction) =>
+  z
+    .object({
+      password: z
+        .string()
+        .min(12, t('auth.reset.min12'))
+        .regex(/[A-Z]/, t('auth.reset.uppercase'))
+        .regex(/[a-z]/, t('auth.reset.lowercase'))
+        .regex(/[0-9]/, t('auth.reset.digit'))
+        .regex(/[^A-Za-z0-9]/, t('auth.reset.symbol')),
+      confirm: z.string(),
+    })
+    .refine((v) => v.password === v.confirm, {
+      path: ['confirm'],
+      message: t('auth.reset.mismatch'),
+    });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const nav = useNavigate();
   const { push } = useToast();
+  const schema = useMemo(() => buildSchema(t), [t]);
 
   const {
     register,
@@ -40,30 +46,30 @@ export function ResetPasswordPage() {
 
   const onSubmit = handleSubmit(async (v) => {
     if (!token) {
-      push('error', 'Enlace inválido.');
+      push('error', t('auth.reset.invalidLink'));
       return;
     }
     try {
       await confirmPasswordReset(token, v.password);
-      push('success', 'Contraseña actualizada. Inicia sesión.');
+      push('success', t('auth.reset.updated'));
       nav('/login', { replace: true });
     } catch {
-      push('error', 'El enlace es inválido o expiró.');
+      push('error', t('auth.reset.linkInvalidOrExpired'));
     }
   });
 
   return (
     <AuthLayout>
       <form className="card auth-card" onSubmit={onSubmit} noValidate>
-        <h1>Nueva contraseña</h1>
+        <h1>{t('auth.reset.title')}</h1>
 
         {!token && (
           <p role="alert" className="field__error">
-            Falta el token en la URL.
+            {t('auth.reset.missingToken')}
           </p>
         )}
 
-        <Field label="Nueva contraseña" error={errors.password?.message}>
+        <Field label={t('auth.reset.newPassword')} error={errors.password?.message}>
           <Input
             type="password"
             autoComplete="new-password"
@@ -72,16 +78,16 @@ export function ResetPasswordPage() {
           />
         </Field>
 
-        <Field label="Confirmar contraseña" error={errors.confirm?.message}>
+        <Field label={t('auth.reset.confirmPassword')} error={errors.confirm?.message}>
           <Input type="password" autoComplete="new-password" {...register('confirm')} />
         </Field>
 
         <button className="button" type="submit" disabled={isSubmitting || !token}>
-          {isSubmitting ? 'Guardando…' : 'Guardar contraseña'}
+          {isSubmitting ? t('auth.reset.saving') : t('auth.reset.submit')}
         </button>
 
         <p className="muted" style={{ textAlign: 'center' }}>
-          <Link to="/login">Volver al inicio de sesión</Link>
+          <Link to="/login">{t('auth.reset.backToLogin')}</Link>
         </p>
       </form>
     </AuthLayout>
